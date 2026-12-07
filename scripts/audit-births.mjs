@@ -28,6 +28,19 @@ try{
  await page.waitForFunction(()=>['status','rateStatus','shareStatus','meanStatus','tfrStatus'].every(id=>{const e=document.getElementById(id);return e&&e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('Wait: '+e.message));
  const inspect=()=>page.evaluate(()=>({year:document.getElementById('year').value,coverage:document.getElementById('coverage').textContent,status:document.getElementById('status').textContent,charts:Object.fromEntries(['rate','share','mean','tfr'].map(k=>[k,{status:document.getElementById(k+'Status').textContent,points:document.getElementById(k+'Canvas')._points?.length||0,tableRows:[...document.querySelectorAll('#'+k+'Table tbody tr')].filter(tr=>!/^Riket$/i.test(tr.cells[0].textContent)).length}]))}));
  report.latest=await inspect();
+ const parentState=()=>page.evaluate(()=>({parent:document.getElementById('parentSex').value,mean:extraData.mean?.rows.find(p=>p.region==='00'&&p.x===document.getElementById('year').value)?.value,tfr:extraData.tfr?.rows.find(p=>p.region==='00'&&p.x===document.getElementById('year').value)?.value,unit:extraData.tfr?.unit,births:points.length,share:extraData.share?.rows.length}));
+ const mothers=await parentState();
+ if(mothers.parent!=='female'||!Number.isFinite(mothers.mean)||!Number.isFinite(mothers.tfr))throw Error('Missing default mothers');
+ await page.selectOption('#parentSex','male');
+ await page.waitForFunction(()=>extraData.tfr?.unit==='Barn per man'&&!!extraData.mean?.rows.length);
+ const fathers=await parentState();
+ if(!Number.isFinite(fathers.mean)||!Number.isFinite(fathers.tfr)||fathers.mean===mothers.mean||fathers.tfr===mothers.tfr||fathers.births!==mothers.births||fathers.share!==mothers.share)throw Error('Father data or unaffected birth diagrams incorrect');
+ await page.selectOption('#parentSex','female');
+ await page.waitForFunction(()=>extraData.tfr?.unit==='Barn per kvinna'&&!!extraData.mean?.rows.length);
+ const restored=await parentState();
+ if(restored.mean!==mothers.mean||restored.tfr!==mothers.tfr)throw Error('Mother values not restored');
+ report.parentSex={mothers,fathers,restored}; console.log('Parent sex audit',JSON.stringify(report.parentSex));
+
  const testNormalization=async()=>{
  const state=()=>page.evaluate(()=>({pressed:document.getElementById('normalizeBirth').getAttribute('aria-pressed'),disabled:document.getElementById('normalizeBirth').disabled,title:document.getElementById('birthTitle').textContent,rows:birthView().length,example:birthView().find(p=>p.region==='2580'&&p.age==='30'),national:birthView().find(p=>p.region==='00'&&p.age==='30'),headers:[...document.querySelectorAll('#details th')].map(e=>e.textContent)}));
  const before=await state();

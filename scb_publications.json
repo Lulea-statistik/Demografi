@@ -1,6 +1,6 @@
 {
   "source": "https://www.scb.se/hitta-statistik/publiceringskalendern/?period=Forward1Year&prodKod=BE0101",
-  "checked_on": "2026-11-18",
+  "checked_on": "2026-12-07",
   "releases": [
     {
       "date": "2026-12-07",
@@ -49,6 +49,10 @@
     {
       "date": "2027-11-10",
       "period": "2027M09"
+    },
+    {
+      "date": "2027-12-07",
+      "period": "2027M10"
     }
   ]
 }

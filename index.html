@@ -32,6 +32,12 @@ select:focus-visible,.data-point:focus-visible{outline:3px solid var(--focus);ou
 .kpi-state{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 6px;font-size:.72rem;font-weight:650;line-height:1.55;white-space:nowrap;background:#e7edf3;color:#465c70}
 .kpi-state.current{background:#e2f4ea;color:#08613e}
 .kpi-state.warning{background:#fff0d6;color:#805000}
+.kpi-cycle{display:flex;align-items:center;gap:7px;min-width:0;margin-top:3px;font-size:.75rem;line-height:1.35;color:#465c70}
+.kpi-cycle-text{flex:0 1 auto}
+.kpi-cycle-track{display:block;flex:1 1 36px;min-width:24px;height:5px;border-radius:9px;background:#dce8f0;overflow:hidden}
+.kpi-cycle-fill{display:block;height:100%;border-radius:9px;background:#8ba9bf}
+.scb-current .kpi-cycle-fill{background:#16834e}
+.scb-current .kpi-cycle{color:#08613e}
 .card .kpi-label{display:block;color:var(--muted);font-size:.82rem}
 .card .kpi-value{display:block;font-size:1.55rem;font-weight:750;line-height:1.25;color:var(--accent-dark);font-variant-numeric:tabular-nums;margin:3px 0 1px}
 .card .kpi-detail{display:block;color:var(--muted);font-size:.82rem;line-height:1.35}
@@ -441,6 +447,29 @@ function panel(metric,sex,mode,title,description){
  const data=transformSeries(getData(metric,sex),mode);
  return '<section class="panel"><h2>'+title+'</h2><p>'+description+'</p>'+lineSVG(data,metric,sex,mode)+'<div class="chart-tooltip" role="status" hidden></div></section>';
 }
+function publicationCycle(latestMonth,today){
+ const now=swedishNow();
+ today=today||now.year+'-'+now.month+'-'+now.day;
+ const events=(publicationSchedule?.releases||[]).filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&/^\d{4}M(0[1-9]|1[0-2])$/.test(e.period));
+ const current=events.find(e=>e.period===latestMonth&&e.date<=today);
+ const next=events.filter(e=>e.period>latestMonth).sort((a,b)=>a.period.localeCompare(b.period)||a.date.localeCompare(b.date))[0];
+ const days=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);
+ const age=current?days(current.date,today):null;
+ const remaining=next?days(today,next.date):null;
+ const total=current&&next?days(current.date,next.date):null;
+ const elapsed=total>0&&age!==null?Math.min(100,Math.max(0,age/total*100)):null;
+ return {current,next,age,remaining,elapsed};
+}
+function publicationCycleHTML(latestMonth,side){
+ const p=publicationCycle(latestMonth);
+ const left=side==='current';
+ const n=left?p.age:p.remaining;
+ const label=left?(n===null?'Publiceringsdatum saknas':n===0?'Publicerad idag':'Publicerad för '+n+' '+(n===1?'dag':'dagar')+' sedan'):(n===null?'Datum saknas':n===0?'Publicering idag':n<0?'Planerat datum passerat':n+' '+(n===1?'dag':'dagar')+' kvar');
+ const value=p.elapsed===null?null:left?100-p.elapsed:p.elapsed;
+ const description='Andel av planerad publiceringscykel · inte statistikens kvalitet';
+ return '<div class="kpi-cycle"><span class="kpi-cycle-text">'+label+'</span>'+
+ (value===null?'':'<span class="kpi-cycle-track" role="img" aria-label="'+description+'" title="'+description+'"><span class="kpi-cycle-fill" style="width:'+value.toFixed(2)+'%"></span></span>')+'</div>';
+}
 function currentPublicationState(latestMonth){
  const now=swedishNow(),today=now.year+'-'+now.month+'-'+now.day;
  const releases=publicationSchedule?.releases||[];
@@ -448,14 +477,13 @@ function currentPublicationState(latestMonth){
  if(!scbDataComplete)return '<span class="kpi-state warning">Delserie</span>';
  if(due.some(e=>e.period>latestMonth))return '<span class="kpi-state warning">Inväntar data</span>';
  if(!releases.length)return '<span class="kpi-state">Hämtad från SCB</span>';
- const releasedToday=releases.some(e=>e.date===today&&e.period===latestMonth);
- return '<span class="kpi-state current" title="Data har hämtats från SCB:s statistikdatabas"><span aria-hidden="true">✓</span> '+(releasedToday?'Publicerad idag':'Aktuell')+'</span>';
+ return '<span class="kpi-state current" title="Data har hämtats från SCB:s statistikdatabas"><span aria-hidden="true">✓</span> '+'Aktuell'+'</span>';
 }
 function nextPublicationHTML(latestMonth){
  const link='https://www.scb.se/hitta-statistik/publiceringskalendern/?period=Forward6Months&prodKod=BE0101';
  const events=publicationSchedule?.releases||[];
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Stockholm'});
- const pending=events.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&e.date>=today&&
+ const pending=events.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&
   /^\d{4}M(0[1-9]|1[0-2])$/.test(e.period)&&e.period>latestMonth)
   .sort((a,b)=>a.date.localeCompare(b.date)||a.period.localeCompare(b.period));
  const source='<a class="kpi-link" href="'+link+'" target="_blank" rel="noopener noreferrer">SCB:s publiceringskalender</a>';
@@ -467,7 +495,7 @@ function nextPublicationHTML(latestMonth){
  return '<div class="card scb-next"><div class="kpi-heading"><span class="kpi-label">Nästa SCB-publicering</span><span class="kpi-state"><span aria-hidden="true">▦</span> Kommande</span></div>'+
   '<strong class="kpi-value">'+dateLabel+'</strong>'+
   '<span class="kpi-detail">Avser '+readablePeriod(next.period).toLowerCase()+' · normalt kl. 08.00</span>'+
-  source+'</div>';
+  publicationCycleHTML(latestMonth,'next')+source+'</div>';
 }
 async function loadPublicationSchedule(){
  try{
@@ -507,7 +535,7 @@ function startScbReleaseWatch(){
  checkPublishedScbPeriod();
  scbStatusWatcher=setInterval(checkPublishedScbPeriod,120000);
 }
-function render(){
+function renderCards(){
  if(!all.length)return;
  const sex=$('sex').value,metric=$('metric').value;
  const population=measures.find(m=>canonicalMeasure(m)==='befolkning');
@@ -516,13 +544,19 @@ function render(){
  $('cards').innerHTML='<div class="card scb-current"><div class="kpi-heading"><span class="kpi-label">Senaste tillgängliga SCB-period</span>'+currentPublicationState(latestMonth)+'</div>'+
   '<strong class="kpi-value">'+readablePeriod(latestMonth)+'</strong>'+
   '<span class="kpi-detail">SCB månadsstatistik · '+latestMonth+'</span>'+
+  publicationCycleHTML(latestMonth,'current')+
   '<span class="kpi-subdetail">'+yearsCompared+' år jämförs · fem hela år + innevarande</span></div>'+
   '<div class="card"><span class="kpi-label">Folkmängd vid månadsslut</span>'+
   '<strong class="kpi-value">'+(latest?fmt(latest.value):'–')+'</strong>'+
   '<span class="kpi-detail">'+readablePeriod(latestMonth)+' · '+$('sex').selectedOptions[0].text+'</span>'+
   '<span class="kpi-subdetail">'+(latest?.derived?'Män + kvinnor (beräknad total)':'SCB:s publicerade värde')+'</span></div>'+
   nextPublicationHTML(latestMonth);
-const chartsMarkup=panel(metric,sex,'level','Månadsutveckling','Värde för respektive månad.')
+}
+function render(){
+ if(!all.length)return;
+ renderCards();
+ const sex=$('sex').value,metric=$('metric').value;
+ const chartsMarkup=panel(metric,sex,'level','Månadsutveckling','Värde för respektive månad.')
  +panel(metric,sex,'january','Utveckling från januari','Januari = 0 varje år; skillnaden från januari visas för varje månad.')
  +panel(metric,sex,'monthly','Förändring från föregående månad','Skillnaden mot föregående kalendermånad, inklusive december–januari när data finns.')
  +forecastPanel(metric,sex);
@@ -616,4 +650,6 @@ for(const root of [$('charts'),$('chart-focus')]){
  });
 }
 $('sex').addEventListener('change',render);$('metric').addEventListener('change',render);loadPublicationSchedule();init();
+let cycleClock='';
+setInterval(()=>{const n=swedishNow(),key=n.year+n.month+n.day+n.hour;if(key!==cycleClock){cycleClock=key;renderCards()}},60000);
 </script></body></html>

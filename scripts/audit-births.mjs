@@ -14,18 +14,19 @@ for(const id of ['TAB1264','TAB6401','TAB4646','TAB4804','TAB4805']){
  }catch(e){report.errors.push(id+': '+e.message)}
 }
 const server=createServer(async(req,res)=>{
- try{const html=await readFile('fodelsetal.html');res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)}catch(e){res.statusCode=500;res.end(String(e))}
+ try{const path=new URL(req.url,'http://localhost').pathname;const local=path.startsWith('/data/births/');const body=await readFile(local?path.slice(1):'fodelsetal.html');res.setHeader('Content-Type',local?'application/json':'text/html; charset=utf-8');res.end(body)}catch(e){res.statusCode=500;res.end(String(e))}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
  browser=await chromium.launch();
  const page=await browser.newPage({viewport:{width:1440,height:1000}});
+ await page.route('https://statistikdatabasen.scb.se/**',route=>{report.errors.push('Unexpected browser SCB request');return route.abort()});
  page.on('pageerror',e=>report.errors.push('JS: '+e.message));
  page.on('response',r=>{if(r.url().includes('statistikdatabasen.scb.se')&&!r.ok())report.errors.push('API '+r.status()+': '+r.url())});
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.waitForFunction(()=>['status','rateStatus','shareStatus','meanStatus','tfrStatus'].every(id=>{const e=document.getElementById(id);return e&&e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('Wait: '+e.message));
- const inspect=()=>page.evaluate(()=>({year:document.getElementById('year').value,coverage:document.getElementById('coverage').textContent,status:document.getElementById('status').textContent,charts:Object.fromEntries(['rate','share','mean','tfr'].map(k=>[k,{status:document.getElementById(k+'Status').textContent,points:document.getElementById(k+'Canvas')._points?.length||0,tableRows:document.querySelectorAll('#'+k+'Table tbody tr').length}]))}));
+ const inspect=()=>page.evaluate(()=>({year:document.getElementById('year').value,coverage:document.getElementById('coverage').textContent,status:document.getElementById('status').textContent,charts:Object.fromEntries(['rate','share','mean','tfr'].map(k=>[k,{status:document.getElementById(k+'Status').textContent,points:document.getElementById(k+'Canvas')._points?.length||0,tableRows:[...document.querySelectorAll('#'+k+'Table tbody tr')].filter(tr=>!/^Riket$/i.test(tr.cells[0].textContent)).length}]))}));
  report.latest=await inspect();
  await page.screenshot({path:'birth-audit/latest.png',fullPage:true});
  if(!report.latest.coverage.includes('290 kommuner'))report.errors.push('Latest year birth coverage not 290 municipalities');

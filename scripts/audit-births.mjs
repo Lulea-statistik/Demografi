@@ -28,10 +28,26 @@ try{
  await page.waitForFunction(()=>['status','rateStatus','shareStatus','meanStatus','tfrStatus'].every(id=>{const e=document.getElementById(id);return e&&e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('Wait: '+e.message));
  const inspect=()=>page.evaluate(()=>({year:document.getElementById('year').value,coverage:document.getElementById('coverage').textContent,status:document.getElementById('status').textContent,charts:Object.fromEntries(['rate','share','mean','tfr'].map(k=>[k,{status:document.getElementById(k+'Status').textContent,points:document.getElementById(k+'Canvas')._points?.length||0,tableRows:[...document.querySelectorAll('#'+k+'Table tbody tr')].filter(tr=>!/^Riket$/i.test(tr.cells[0].textContent)).length}]))}));
  report.latest=await inspect();
+ const testNormalization=async()=>{
+ const state=()=>page.evaluate(()=>({pressed:document.getElementById('normalizeBirth').getAttribute('aria-pressed'),disabled:document.getElementById('normalizeBirth').disabled,title:document.getElementById('birthTitle').textContent,rows:birthView().length,example:birthView().find(p=>p.region==='2580'&&p.age==='30'),national:birthView().find(p=>p.region==='00'&&p.age==='30'),headers:[...document.querySelectorAll('#details th')].map(e=>e.textContent)}));
+ const before=await state();
+ if(before.pressed!=='false'||before.disabled||!before.example)throw Error('Normalization default or denominator missing');
+ await page.click('#normalizeBirth');
+ const after=await state();
+ if(after.pressed!=='true'||!after.example||!after.national||after.rows!==before.rows||!after.headers.includes('Folkmängd'))throw Error('Normalization incomplete');
+ if(Math.abs(after.example.value-1000*before.example.value/after.example.denominator)>1e-10)throw Error('Normalization formula mismatch');
+ if(Math.abs(after.national.value-1000*after.national.absolute/after.national.denominator)>1e-10)throw Error('National normalization mismatch');
+ await page.click('#normalizeBirth');
+ const restored=await state();
+ if(restored.pressed!=='false'||restored.example.value!==before.example.value)throw Error('Absolute values not restored');
+ return {before,after,restored};
+ };
+ report.normalization2025=await testNormalization();
+
  await page.screenshot({path:'birth-audit/latest.png',fullPage:true});
  if(!report.latest.coverage.includes('290 kommuner'))report.errors.push('Latest year birth coverage not 290 municipalities');
  for(const [k,v] of Object.entries(report.latest.charts)){if(!v.points||v.points!==v.tableRows)report.errors.push(k+': missing points or mismatch with table')}
  const has2024=await page.locator('#year option[value="2024"]').count();
- if(has2024){await page.selectOption('#year','2024');await page.waitForFunction(()=>document.getElementById('coverage').textContent.endsWith('2024')&&['rate','share','mean','tfr'].every(k=>{const e=document.getElementById(k+'Status');return e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('2024: '+e.message));report.previous=await inspect();for(const [k,v] of Object.entries(report.previous.charts)){if(!v.points)report.errors.push('2024 '+k+': missing points')}}
+ if(has2024){await page.selectOption('#year','2024');await page.waitForFunction(()=>document.getElementById('coverage').textContent.endsWith('2024')&&['rate','share','mean','tfr'].every(k=>{const e=document.getElementById(k+'Status');return e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('2024: '+e.message));report.previous=await inspect();report.normalization2024=await testNormalization();for(const [k,v] of Object.entries(report.previous.charts)){if(!v.points)report.errors.push('2024 '+k+': missing points')}}
 }catch(e){report.errors.push(e.message)}finally{await browser?.close();server.close();await writeFile('birth-audit/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({latest:report.latest,previous:report.previous,errors:report.errors},null,2));}
 if(report.errors.length)process.exitCode=1;

@@ -1,0 +1,36 @@
+import {chromium} from 'playwright';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+await mkdir('birth-audit',{recursive:true});
+const base='https://statistikdatabasen.scb.se/api/v2/tables/';
+const report={metadata:{},errors:[],charts:{}};
+for(const id of ['TAB1264','TAB6401','TAB4646','TAB4804','TAB4805']){
+ try{
+  const res=await fetch(base+id+'/metadata?lang=sv',{signal:AbortSignal.timeout(60000)});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const j=await res.json();
+  report.metadata[id]=j;
+  console.log(id,JSON.stringify(Object.fromEntries(j.id.map(k=>{const d=j.dimension[k],cs=Array.isArray(d.category.index)?d.category.index:Object.keys(d.category.index);return [k,{count:cs.length,sample:cs.slice(0,k==='Region'?12:60).map(c=>[c,d.category.label[c]])}]}))));
+ }catch(e){report.errors.push(id+': '+e.message)}
+}
+const server=createServer(async(req,res)=>{
+ try{const html=await readFile('fodelsetal.html');res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)}catch(e){res.statusCode=500;res.end(String(e))}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+let browser;
+try{
+ browser=await chromium.launch();
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});
+ page.on('pageerror',e=>report.errors.push('JS: '+e.message));
+ page.on('response',r=>{if(r.url().includes('statistikdatabasen.scb.se')&&!r.ok())report.errors.push('API '+r.status()+': '+r.url())});
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.waitForFunction(()=>['status','rateStatus','shareStatus','meanStatus','tfrStatus'].every(id=>{const e=document.getElementById(id);return e&&e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('Wait: '+e.message));
+ const inspect=()=>page.evaluate(()=>({year:document.getElementById('year').value,coverage:document.getElementById('coverage').textContent,status:document.getElementById('status').textContent,charts:Object.fromEntries(['rate','share','mean','tfr'].map(k=>[k,{status:document.getElementById(k+'Status').textContent,points:document.getElementById(k+'Canvas')._points?.length||0,tableRows:document.querySelectorAll('#'+k+'Table tbody tr').length}]))}));
+ report.latest=await inspect();
+ await page.screenshot({path:'birth-audit/latest.png',fullPage:true});
+ if(!report.latest.coverage.includes('290 kommuner'))report.errors.push('Latest year birth coverage not 290 municipalities');
+ for(const [k,v] of Object.entries(report.latest.charts)){if(!v.points||v.points!==v.tableRows)report.errors.push(k+': missing points or mismatch with table')}
+ const has2024=await page.locator('#year option[value="2024"]').count();
+ if(has2024){await page.selectOption('#year','2024');await page.waitForFunction(()=>document.getElementById('coverage').textContent.endsWith('2024')&&['rate','share','mean','tfr'].every(k=>{const e=document.getElementById(k+'Status');return e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('2024: '+e.message));report.previous=await inspect();for(const [k,v] of Object.entries(report.previous.charts)){if(!v.points)report.errors.push('2024 '+k+': missing points')}}
+}catch(e){report.errors.push(e.message)}finally{await browser?.close();server.close();await writeFile('birth-audit/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({latest:report.latest,previous:report.previous,errors:report.errors},null,2));}
+if(report.errors.length)process.exitCode=1;

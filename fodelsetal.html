@@ -124,7 +124,7 @@ async function population(year,ages){
  const id=Number(year)>=2025?'TAB5557':'TAB638',meta=await extraSource(id),d=meta.dimension,reg=dimension(meta,/region/i),time=dimension(meta,/^tid\b|^time\b|^år\b/i),age=dimension(meta,/ålder|alder/i),sex=dimension(meta,/kön|kon|sex/i);
  const pick=(key,pattern)=>codes(d[key]).find(k=>pattern.test(String(d[key].category.label[k]||k).trim()));
  const sel={[reg]:codes(d[reg]).filter(c=>/^\d{4}$/.test(c)),[time]:[String(year)],[age]:ages.map(String),[sex]:[pick(sex,/^kvinnor$/i)]};
- for(const k of meta.id){if(sel[k])continue;const options=codes(d[k]);const val=/civil/i.test(k+' '+d[k].label)?pick(k,/totalt|samtliga/i):/contents/i.test(k)?pick(k,/^folkmängd$|^antal$/i):options.length===1?options[0]:undefined;if(!val)throw Error('Okänd befolkningsdimension '+k);sel[k]=[val]}
+ for(const k of meta.id){if(sel[k])continue;const options=codes(d[k]);const val=/civil/i.test(k+' '+d[k].label)?(pick(k,/totalt|samtliga|alla civilstånd|summa/i)||options.find(code=>/^(tot|tots[a-z]*|total|all)$/i.test(code))):/contents/i.test(k)?pick(k,/^folkmängd$|^antal$/i):options.length===1?options[0]:undefined;if(!val)throw Error('Okänd befolkningsdimension '+k+': '+options.map(code=>code+'='+d[k].category.label[code]).join(', '));sel[k]=[val]}
  if(Object.entries(sel).some(([k,v])=>v.some(code=>!codes(d[k]).includes(code))))throw Error('Befolkningsurval saknas '+year);
  const rows=await readCells(id,sel,reg);return new Map(rows.map(p=>[p[reg]+'|'+p[age],p.value]));
 }

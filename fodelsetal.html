@@ -1,0 +1,97 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Födelsetal – Luleå kommun</title><link rel="icon" href="https://lulea-statistik.github.io/BR-brottsstatistik/kommun-favicon.ico?v=2"><style>
+:root{--bg:#f5f7f9;--card:#fff;--text:#17212b;--muted:#5c6b78;--line:#d9e0e6;--accent:#005aa7;--accent-dark:#003d72;--focus:#0a6dc0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
+*{box-sizing:border-box}
+html{font-size:16px} /* Basstorlek: minsta specificerade CSS- och SVG-text överstiger 10 px. */
+body{margin:0;background:var(--bg);color:var(--text);line-height:1.5}
+header.hero{background:#fff;border-bottom:1px solid var(--line);padding:34px max(18px,calc((100vw - 1180px)/2)) 28px}
+.eyebrow{margin:0 0 6px;color:var(--accent);font-weight:700;font-size:.95rem}
+h1{margin:0;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.04em;line-height:1.12}
+header.hero .lead{font-size:1.1rem;color:var(--muted);margin:10px 0 0}
+.hero-brand{display:flex;align-items:center;gap:17px;min-width:0}
+.hero-brand-text{min-width:0}
+.hero-logo{height:54px;width:auto;max-width:72px;object-fit:contain;flex:0 0 auto;display:block}
+main{width:min(1180px,calc(100% - 32px));margin:auto;padding:24px 0 45px}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:18px}
+.filters label{font-size:.9rem;font-weight:650;display:grid;gap:6px}
+select{background:#fff;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:9px 12px;min-width:190px;color:var(--text);font:inherit}
+select:focus-visible,.data-point:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.info{color:var(--muted);font-size:.86rem}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:12px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card{border-top:4px solid var(--accent);padding:13px 16px 12px;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:flex-start}
+.card.scb-current{background:linear-gradient(135deg,#fff 60%,#edf6ff);border-top-color:#005aa7}
+.card.scb-next{border-top-color:#9bbbd4;background:#fafbfd}
+.card.scb-next .kpi-value{color:#49647c}
+.kpi-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.kpi-state{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 6px;font-size:.72rem;font-weight:650;line-height:1.55;white-space:nowrap;background:#e7edf3;color:#465c70}
+.kpi-state.current{background:#e2f4ea;color:#08613e}
+.kpi-state.warning{background:#fff0d6;color:#805000}
+.kpi-cycle{display:flex;align-items:center;gap:7px;min-width:0;margin-top:3px;font-size:.75rem;line-height:1.35;color:#465c70}
+.kpi-cycle-text{flex:0 1 auto}
+.kpi-cycle-track{display:block;flex:1 1 36px;min-width:24px;height:5px;border-radius:9px;background:#dce8f0;overflow:hidden}
+.kpi-cycle-fill{display:block;height:100%;border-radius:9px;background:#8ba9bf}
+.scb-current .kpi-cycle-fill{background:#16834e}
+.scb-current .kpi-cycle{color:#08613e}
+.card .kpi-label{display:block;color:var(--muted);font-size:.82rem}
+.card .kpi-value{display:block;font-size:1.55rem;font-weight:750;line-height:1.25;color:var(--accent-dark);font-variant-numeric:tabular-nums;margin:3px 0 1px}
+.card .kpi-detail{display:block;color:var(--muted);font-size:.82rem;line-height:1.35}
+.card .kpi-subdetail{display:block;color:var(--muted);font-size:.82rem;line-height:1.35;margin-top:3px}
+.card .kpi-link{display:inline-block;font-size:.82rem;line-height:1.35;margin-top:3px}
+@media(max-width:700px){.cards{grid-template-columns:1fr}.card{padding:13px 15px}}
+@media(min-width:701px) and (max-width:960px){.cards{gap:9px}.card{padding:11px 12px}.card .kpi-value{font-size:1.4rem}}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{position:relative;min-width:0}
+.panel h2{font-size:1.22rem;margin:0 0 4px}
+.panel p{font-size:.85rem;color:var(--muted);margin:0 0 12px}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.data-point{cursor:crosshair;outline:none;touch-action:manipulation}
+.data-point:focus-visible{stroke:var(--accent-dark);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:10px}
+.legend span{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.swatch{width:18px;height:3px;display:inline-block}
+.status{padding:12px 16px;margin-bottom:18px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:7px;color:var(--muted)}
+.error{border-color:#d39898;color:#8c3030}
+.chart-tooltip{position:absolute;z-index:10;pointer-events:none;background:#17212b;color:#fff;border-radius:8px;padding:9px 12px;box-shadow:0 6px 18px #17212b30;max-width:min(270px,90%);font-size:.85rem;line-height:1.5;white-space:pre-line}
+.chart-tooltip[hidden]{display:none}
+footer{font-size:.87rem;line-height:1.65;margin-top:24px;color:var(--muted)}
+a{color:var(--accent)}a:hover{text-decoration-thickness:2px}
+.wide{grid-column:1/-1}
+.status:not(.error){display:none}.forecast-note{font-size:.79rem;color:var(--muted);margin-top:9px}.forecast-key{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:10px}.forecast-key i{display:inline-block;width:22px;border-top:3px solid var(--accent);vertical-align:middle;margin-right:5px}.forecast-key .predicted{border-top-style:dashed}
+.forecast-summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:5px 0 11px}
+.forecast-summary-label{font-size:.82rem;color:var(--muted);font-weight:650}
+.forecast-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:#f3f6fa;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
+.forecast-pill.high{color:#2e7d32;border-color:#b9dbbc}
+.forecast-pill.mean{color:#005aa7;border-color:#b8d0ea}
+.forecast-pill.low{color:#b7434b;border-color:#e0b3b7}
+.forecast-toggle{border:1px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent-dark);padding:5px 9px;font:inherit;font-size:.79rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.forecast-toggle:hover{background:#edf5ff}
+.forecast-toggle:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.focus-button{float:right;margin:-2px 0 8px 12px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--accent-dark);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.focus-button:hover{background:#edf5ff;border-color:var(--accent)}
+.focus-button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.focus-dialog{border:1px solid var(--line);border-radius:14px;padding:12px;width:min(96vw,1500px);max-width:none;max-height:94vh;overflow:auto;background:var(--bg);color:var(--text);box-shadow:0 16px 55px #091f3960}
+.focus-dialog::backdrop{background:#101e2a9c}
+.focus-dialog .panel{width:100%;padding:22px;min-height:0}
+.focus-dialog .panel svg{display:block;width:100%;height:auto}
+.focus-placeholder{border:1px dashed var(--line);border-radius:12px;min-height:220px;background:#edf2f7}
+body.focus-open{overflow:hidden}
+@media(min-width:801px){.grid>.panel{height:100%}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}main{width:min(100% - 20px,1180px)}header.hero{padding:26px 12px}.hero-brand{gap:12px}.hero-logo{height:48px;max-width:64px}select{min-width:150px}}
+.site-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.site-nav a{padding:8px 16px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:650}.site-nav a[aria-current="page"]{background:var(--accent);color:white;border-color:var(--accent)}
+</style><style>
+#plot{position:relative} #plot canvas{display:block;width:100%;height:520px;touch-action:pan-y} #tip{position:absolute;background:#17212b;color:white;padding:8px 12px;border-radius:8px;white-space:pre-line;pointer-events:none;max-width:90%;font-size:.85rem;z-index:2} #tip[hidden]{display:none} #status{display:block} #status.ready{display:none} .birth-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)} .birth-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px} #details{max-height:300px;overflow:auto} #details table{border-collapse:collapse;width:100%} #details td,#details th{text-align:left;padding:5px;border-bottom:1px solid var(--line)} @media(max-width:600px){#plot canvas{height:420px}}
+</style></head><body><header class="hero"><div class="hero-brand">
+<img class="hero-logo" src="https://lulea-statistik.github.io/BR-brottsstatistik/lulea-kommun-mark.png?v=3" alt="Luleå kommun" width="72" height="54">
+<div class="hero-brand-text"><p class="eyebrow">Luleå kommun · officiell statistik</p><h1>Födelsetal – Luleå kommun</h1><p class="lead">SCB:s årsstatistik · levande födda efter moderns ålder</p></div>
+</div><nav class="site-nav" aria-label="Sidnavigering"><a href="index.html" >Månadsutveckling</a><a href="ranking.html">Ranking</a><a href="flyttningar.html">Flyttningar</a><a href="fodelsetal.html" aria-current="page">Födelsetal</a></nav></header><main><div class="filters"><label>År<select id="year" disabled></select></label><label>Barnets kön<select id="sex"><option value="total">Totalt</option><option value="1">Pojkar</option><option value="2">Flickor</option></select></label><label>Framhäv kommun<select id="highlight"><option value="2580">Luleå</option></select></label></div><p id="status" role="status">Hämtar SCB:s metadata …</p><section class="panel"><h2>Antal födda efter moderns ålder</h2><p>En punkt per kommun och åldersklass. Alla kommuner med publicerade värden visas. Hovra eller klicka för att se kommunnamn och antal.</p><div id="plot"><canvas id="canvas" aria-label="Spridningsdiagram över antal födda efter moderns ålder. Uppgifterna kan även läsas i tabellen nedan."></canvas><div id="tip" hidden></div></div><div class="birth-legend"><span><i style="background:#8797a6"></i>Övriga kommuner</span><span><i style="background:#005aa7"></i><span id="legendName">Luleå</span></span></div><p id="coverage"></p><details><summary>Visa diagramdata som tabell</summary><div id="details"></div></details></section><footer><strong>Källa:</strong> SCB, <a href="https://www.statistikdatabasen.scb.se/pxweb/sv/ssd/START__BE__BE0101__BE0101H/FoddaK/">TAB1264 (1968–2024)</a> och <a href="https://www.statistikdatabasen.scb.se/pxweb/sv/ssd/START__BE__BE0101__BE0101H/FoddaKCKM/">TAB6401 (från 2025)</a>. Moderns ålder avser uppnådd ålder vid årets slut. Från 2025 används CKM; publicerade totaler används där de finns. Före 2025 summeras pojkar och flickor för totalt. Åldersgrupper och okänd ålder ingår inte utöver de öppna ändklasserna. Kommunindelningen har ändrats över tid. Antal födda påverkas starkt av kommunens storlek och är inte ett fruktsamhetstal.</footer></main><script>
+const $=id=>document.getElementById(id),api='https://statistikdatabasen.scb.se/api/v2/tables/',fmt=n=>n.toLocaleString('sv-SE');let metas=[],points=[],screen=[],labels=[],request=0;const cache=new Map();
+const codes=(d)=>Array.isArray(d.category.index)?d.category.index:Object.keys(d.category.index).sort((a,b)=>d.category.index[a]-d.category.index[b]);
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error('SCB HTTP '+r.status);return r.json()}
+function ageCodes(d){return codes(d).filter(c=>c==='-14'||/^\\d+$/.test(c)||/^\\d+\\+$/.test(c)).filter(c=>{const l=d.category.label[c]||c;return /^-?\\d+\\+?\\s*(år)?$/.test(l)}).sort((a,b)=>(a==='-14'?14:parseInt(a))-(b==='-14'?14:parseInt(b)))}
+async function init(){try{metas=await Promise.all(['TAB1264','TAB6401'].map(async id=>({id,meta:await json(api+id+'/metadata?lang=sv')})));const years=metas.flatMap(t=>codes(t.meta.dimension.Tid)).sort((a,b)=>b-a);$('year').replaceChildren(...years.map(y=>new Option(y,y)));$('year').disabled=false;await load()}catch(e){$('status').textContent=e.message;$('status').className='status error'}}
+async function load(){const token=++request,year=$('year').value,sex=$('sex').value; $('status').className='status';$('status').textContent='Hämtar statistik för '+year+' …';points=[];draw();try{const t=metas.find(t=>codes(t.meta.dimension.Tid).includes(year)),d=t.meta.dimension,regions=codes(d.Region).filter(c=>/^\\d{4}$/.test(c)),ages=ageCodes(d.AlderModer),sexCodes=codes(d.Kon),total=sexCodes.find(c=>/^tot/i.test(c)),selected=sex==='total'?(total?[total]:['1','2']):[sex];if(!ages.length||!selected.every(c=>sexCodes.includes(c)))throw Error('Ålders- eller könskoder saknas');const q=new URLSearchParams({lang:'sv',outputFormat:'json-stat2'});for(const [k,v] of Object.entries({Region:regions,AlderModer:ages,Kon:selected,ContentsCode:codes(d.ContentsCode),Tid:[year]}))q.set('valueCodes['+k+']',v.join(','));const key=t.id+q.toString();let j=cache.get(key);if(!j){j=await json(api+t.id+'/data?'+q);cache.set(key,j)}if(token!==request)return;const dims=j.id.map(id=>codes(j.dimension[id])),groups=new Map();for(let i=0;i<j.value.length;i++){let n=i,rec={};for(let k=dims.length-1;k>=0;k--){rec[j.id[k]]=dims[k][n%dims[k].length];n=Math.floor(n/dims[k].length)}const v=j.value[i];if(typeof v!=='number'||!Number.isFinite(v))continue;const k=rec.Region+'|'+rec.AlderModer;const g=groups.get(k)||{region:rec.Region,age:rec.AlderModer,sum:0,count:0};g.sum+=v;g.count++;groups.set(k,g)}labels=ages.map(c=>({code:c,label:d.AlderModer.category.label[c]}));points=[...groups.values()].filter(g=>g.count===selected.length).map(g=>({...g,name:d.Region.category.label[g.region],value:g.sum}));const old=$('highlight').value;$('highlight').replaceChildren(...regions.map(c=>new Option(d.Region.category.label[c],c)).sort((a,b)=>a.text.localeCompare(b.text,'sv')));$('highlight').value=regions.includes(old)?old:'2580';$('coverage').textContent=new Set(points.map(p=>p.region)).size+' kommuner med värden · '+fmt(points.length)+' datapunkter · '+year;$('status').className='ready';draw();table()}catch(e){if(token!==request)return;$('status').className='status error';$('status').textContent='Kunde inte läsa SCB: '+e.message}}
+function draw(){const canvas=$('canvas'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=devicePixelRatio||1;canvas.width=w*ratio;canvas.height=h*ratio;const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);screen=[];$('tip').hidden=true;if(!points.length)return;const L=65,R=20,T=18,B=65,ww=w-L-R,hh=h-T-B,max=Math.max(1,...points.map(p=>p.value)),step=Math.pow(10,Math.floor(Math.log10(max/5))),tick=Math.ceil(max/5/step)*step,top=Math.ceil(max/tick)*tick;const X=i=>L+(i+.5)*ww/labels.length,Y=v=>T+hh*(1-v/top);ctx.font='12px system-ui';ctx.fillStyle='#5c6b78';ctx.textAlign='right';for(let v=0;v<=top;v+=tick){let y=Y(v);ctx.strokeStyle='#d9e0e6';ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillText(fmt(v),L-8,y+4)}ctx.textAlign='center';labels.forEach((a,i)=>{if(i%Math.max(1,Math.ceil(labels.length/(ww/30)))===0||i===labels.length-1)ctx.fillText(a.code,X(i),h-B+19)});ctx.fillText('Moderns ålder (år)',L+ww/2,h-12);ctx.save();ctx.translate(14,T+hh/2);ctx.rotate(-Math.PI/2);ctx.fillText('Antal levande födda',0,0);ctx.restore();const highlight=$('highlight').value;$('legendName').textContent=$('highlight').selectedOptions[0]?.text||'Luleå';for(const p of [...points].sort((a,b)=>Number(a.region===highlight)-Number(b.region===highlight))){const x=X(labels.findIndex(a=>a.code===p.age)),y=Y(p.value),sel=p.region===highlight;ctx.beginPath();ctx.arc(x,y,sel?4.5:2.5,0,Math.PI*2);ctx.fillStyle=sel?'#005aa7':'rgba(110,126,141,.30)';ctx.fill();screen.push({...p,x,y})}}
+function hover(e){const rect=$('canvas').getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;const near=screen.map(p=>({p,d:Math.hypot(p.x-x,p.y-y)})).filter(a=>a.d<=9).sort((a,b)=>a.d-b.d);if(!near.length){$('tip').hidden=true;return}const p=near[0].p,shared=screen.filter(a=>a.age===p.age&&a.value===p.value);$('tip').textContent=labels.find(a=>a.code===p.age).label+' · '+fmt(p.value)+' födda\\n'+shared.slice(0,12).map(a=>a.name).join(', ')+(shared.length>12?' + '+(shared.length-12)+' kommuner':'');$('tip').hidden=false;$('tip').style.left=Math.max(0,Math.min(x+12,rect.width-$('tip').offsetWidth))+'px';$('tip').style.top=Math.max(0,y-$('tip').offsetHeight-8)+'px'}
+function table(){const div=$('details');div.replaceChildren();const t=document.createElement('table'),head=t.createTHead().insertRow();for(const v of ['Kommun','Moderns ålder','Antal']){const th=document.createElement('th');th.textContent=v;head.append(th)}const body=t.createTBody();for(const p of points){const tr=body.insertRow();for(const v of [p.name,labels.find(a=>a.code===p.age).label,fmt(p.value)])tr.insertCell().textContent=v}div.append(t)}
+$('year').onchange=load;$('sex').onchange=load;$('highlight').onchange=draw;$('canvas').addEventListener('pointermove',hover);$('canvas').addEventListener('click',hover);$('canvas').addEventListener('pointerleave',()=>$('tip').hidden=true);new ResizeObserver(draw).observe($('canvas'));init();
+</script></body></html>

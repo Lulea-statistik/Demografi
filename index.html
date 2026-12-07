@@ -25,6 +25,13 @@ select:focus-visible,.data-point:focus-visible{outline:3px solid var(--focus);ou
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:12px}
 .card,.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
 .card{border-top:4px solid var(--accent);padding:13px 16px 12px;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:flex-start}
+.card.scb-current{background:linear-gradient(135deg,#fff 60%,#edf6ff);border-top-color:#005aa7}
+.card.scb-next{border-top-color:#9bbbd4;background:#fafbfd}
+.card.scb-next .kpi-value{color:#49647c}
+.kpi-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.kpi-state{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 6px;font-size:.72rem;font-weight:650;line-height:1.55;white-space:nowrap;background:#e7edf3;color:#465c70}
+.kpi-state.current{background:#e2f4ea;color:#08613e}
+.kpi-state.warning{background:#fff0d6;color:#805000}
 .card .kpi-label{display:block;color:var(--muted);font-size:.82rem}
 .card .kpi-value{display:block;font-size:1.55rem;font-weight:750;line-height:1.25;color:var(--accent-dark);font-variant-numeric:tabular-nums;margin:3px 0 1px}
 .card .kpi-detail{display:block;color:var(--muted);font-size:.82rem;line-height:1.35}
@@ -93,7 +100,7 @@ body.focus-open{overflow:hidden}
 const BASE='https://statistikdatabasen.scb.se/api/v2/tables/';
 const TABLES=[{id:'TAB1625',start:2021,end:2024},{id:'TAB6473',start:2025,end:9999}];
 let all=[], measures=[], latestYear=0, measureCatalog=[], forecastView='monthly';
-let publicationSchedule=null;
+let publicationSchedule=null, scbDataComplete=false;
 let scbStatusWatcher=null,scbRefreshPending=false;
 const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('sv-SE',{maximumFractionDigits:0});
 function items(v){return (v.values||v.valueCodes||[]).map((x,i)=>typeof x==='object'?{code:String(x.code??x.value??i),text:String(x.text??x.label??x.code??i)}:{code:String(x),text:String((v.valueTexts||v.valueText||[])[i]??x)});}
@@ -122,7 +129,7 @@ function selectTotal(v){
  return [codes[0]];
 }
 async function getTable(t){
- let res=await fetch(BASE+t.id+'/metadata?lang=sv');
+ let res=await fetch(BASE+t.id+'/metadata?lang=sv',{cache:'no-store'});
  if(!res.ok)throw Error('Metadata '+t.id+': '+res.status);
  const meta=await res.json(),vars=metaDimensions(meta);
  const reg=matchVar(vars,/region/i),measure=matchVar(vars,/förändring|forandring/i),
@@ -143,7 +150,7 @@ async function getTable(t){
  }
  const params=new URLSearchParams({lang:'sv',outputFormat:'json-stat2'});
  for(const [k,v] of selections)params.set('valueCodes['+k+']',v.join(','));
- const response=await fetch(BASE+t.id+'/data?'+params.toString());
+ const response=await fetch(BASE+t.id+'/data?'+params.toString(),{cache:'no-store'});
  if(!response.ok)throw Error('SCB-data '+t.id+': '+response.status+' '+(await response.text()).slice(0,200));
  return records(await response.json()).filter(r=>{let y=Number(r.month.slice(0,4));return y>=t.start&&y<=t.end});
 }
@@ -434,6 +441,16 @@ function panel(metric,sex,mode,title,description){
  const data=transformSeries(getData(metric,sex),mode);
  return '<section class="panel"><h2>'+title+'</h2><p>'+description+'</p>'+lineSVG(data,metric,sex,mode)+'<div class="chart-tooltip" role="status" hidden></div></section>';
 }
+function currentPublicationState(latestMonth){
+ const now=swedishNow(),today=now.year+'-'+now.month+'-'+now.day;
+ const releases=publicationSchedule?.releases||[];
+ const due=releases.filter(e=>e.date<today||(e.date===today&&Number(now.hour)>=8));
+ if(!scbDataComplete)return '<span class="kpi-state warning">Delserie</span>';
+ if(due.some(e=>e.period>latestMonth))return '<span class="kpi-state warning">Inväntar data</span>';
+ if(!releases.length)return '<span class="kpi-state">Hämtad från SCB</span>';
+ const releasedToday=releases.some(e=>e.date===today&&e.period===latestMonth);
+ return '<span class="kpi-state current" title="Data har hämtats från SCB:s statistikdatabas"><span aria-hidden="true">✓</span> '+(releasedToday?'Publicerad idag':'Aktuell')+'</span>';
+}
 function nextPublicationHTML(latestMonth){
  const link='https://www.scb.se/hitta-statistik/publiceringskalendern/?period=Forward6Months&prodKod=BE0101';
  const events=publicationSchedule?.releases||[];
@@ -442,12 +459,12 @@ function nextPublicationHTML(latestMonth){
   /^\d{4}M(0[1-9]|1[0-2])$/.test(e.period)&&e.period>latestMonth)
   .sort((a,b)=>a.date.localeCompare(b.date)||a.period.localeCompare(b.period));
  const source='<a class="kpi-link" href="'+link+'" target="_blank" rel="noopener noreferrer">SCB:s publiceringskalender</a>';
- if(!pending.length)return '<div class="card"><span class="kpi-label">Nästa SCB-publicering</span>'+
+ if(!pending.length)return '<div class="card scb-next"><div class="kpi-heading"><span class="kpi-label">Nästa SCB-publicering</span><span class="kpi-state"><span aria-hidden="true">▦</span> Kommande</span></div>'+
   '<span class="kpi-value">Ej fastställd</span>'+
   '<span class="kpi-detail">Inget kommande datum verifierat i kalendern</span>'+source+'</div>';
  const next=pending[0],dateParts=next.date.split('-');
  const dateLabel=Number(dateParts[2])+' '+fullMonthNames[Number(dateParts[1])-1].toLowerCase()+' '+dateParts[0];
- return '<div class="card"><span class="kpi-label">Nästa SCB-publicering</span>'+
+ return '<div class="card scb-next"><div class="kpi-heading"><span class="kpi-label">Nästa SCB-publicering</span><span class="kpi-state"><span aria-hidden="true">▦</span> Kommande</span></div>'+
   '<strong class="kpi-value">'+dateLabel+'</strong>'+
   '<span class="kpi-detail">Avser '+readablePeriod(next.period).toLowerCase()+' · normalt kl. 08.00</span>'+
   source+'</div>';
@@ -496,7 +513,7 @@ function render(){
  const population=measures.find(m=>canonicalMeasure(m)==='befolkning');
  const pop=getData(population||'',sex),latestMonth=all.map(r=>r.month).sort().at(-1),latest=pop.find(r=>r.month===latestMonth);
  const yearsCompared=[...new Set(all.map(r=>r.month.slice(0,4)))].length;
- $('cards').innerHTML='<div class="card"><span class="kpi-label">Senaste tillgängliga SCB-period</span>'+
+ $('cards').innerHTML='<div class="card scb-current"><div class="kpi-heading"><span class="kpi-label">Senaste tillgängliga SCB-period</span>'+currentPublicationState(latestMonth)+'</div>'+
   '<strong class="kpi-value">'+readablePeriod(latestMonth)+'</strong>'+
   '<span class="kpi-detail">SCB månadsstatistik · '+latestMonth+'</span>'+
   '<span class="kpi-subdetail">'+yearsCompared+' år jämförs · fem hela år + innevarande</span></div>'+
@@ -514,6 +531,7 @@ const chartsMarkup=panel(metric,sex,'level','Månadsutveckling','Värde för res
 async function init(){try{
  const selectedMetric=$('metric').value;
  const results=await Promise.allSettled(TABLES.map(getTable));let failures=results.filter(r=>r.status==='rejected');
+ scbDataComplete=failures.length===0;
  all=results.filter(r=>r.status==='fulfilled').flatMap(r=>r.value);
  if(!all.length)throw Error(failures.map(r=>r.reason.message).join('; '));
  latestYear=Math.max(...all.map(r=>Number(r.month.slice(0,4))));

@@ -15,5 +15,7 @@ for(const year of years){
  await writeFile(dir+'/'+year+'.json',JSON.stringify(pack));console.log(year,pack.births.total.points.length,pack.rate.rows.length);
 }
 for(const [kind,id] of [['mean','TAB4804'],['tfr','TAB4805']]){const data=await page.evaluate(async ({id,kind,year})=>official(id,kind,year),{id,kind,year:info.years[0]});if(!data.rows.some(p=>p.region==='00'))throw Error('Riket saknas '+kind);await writeFile(dir+'/'+kind+'.json',JSON.stringify(data))}
+const totals=await page.evaluate(years=>annualPopulationTotals(years),process.env.AUDIT_ONLY==='true'?years:info.years);
+await writeFile(dir+'/population-totals.json',JSON.stringify(totals));
 await writeFile(dir+'/manifest.json',JSON.stringify({...info,years:process.env.AUDIT_ONLY==='true'?years:info.years,updated:new Date().toISOString()}));
 }finally{await browser.close();server.close()}

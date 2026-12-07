@@ -10,6 +10,7 @@ for(const id of ['TAB1264','TAB6401','TAB4646','TAB4804','TAB4805']){
   if(!res.ok)throw Error('HTTP '+res.status);
   const j=await res.json();
   report.metadata[id]=j;
+  console.log(id,JSON.stringify(Object.fromEntries(j.id.map(k=>{const d=j.dimension[k],cs=Array.isArray(d.category.index)?d.category.index:Object.keys(d.category.index);return [k,{count:cs.length,sample:cs.slice(0,k==='Region'?12:60).map(c=>[c,d.category.label[c]])}]}))));
  }catch(e){report.errors.push(id+': '+e.message)}
 }
 const server=createServer(async(req,res)=>{

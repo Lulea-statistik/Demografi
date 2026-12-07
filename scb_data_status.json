@@ -1,6 +1,6 @@
 {
-  "latest_period": "",
-  "verified_at": null,
-  "reference_period": null,
+  "latest_period": "2026M10",
+  "verified_at": "2026-12-07T21:41:25+01:00",
+  "reference_period": "2026M10",
   "source": "https://statistikdatabasen.scb.se/api/v2/tables/TAB6473/metadata"
 }

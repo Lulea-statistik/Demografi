@@ -28,6 +28,21 @@ try{
  await page.waitForFunction(()=>['status','rateStatus','shareStatus','meanStatus','tfrStatus'].every(id=>{const e=document.getElementById(id);return e&&e.textContent&&!/Hämtar/.test(e.textContent)}),{},{timeout:180000}).catch(e=>report.errors.push('Wait: '+e.message));
  const inspect=()=>page.evaluate(()=>({year:document.getElementById('year').value,coverage:document.getElementById('coverage').textContent,status:document.getElementById('status').textContent,charts:Object.fromEntries(['rate','share','mean','tfr'].map(k=>[k,{status:document.getElementById(k+'Status').textContent,points:document.getElementById(k+'Canvas')._points?.length||0,tableRows:[...document.querySelectorAll('#'+k+'Table tbody tr')].filter(tr=>!/^Riket$/i.test(tr.cells[0].textContent)).length}]))}));
  report.latest=await inspect();
+ const chartKinds=['birth','rate','share','mean','tfr'];
+ const chartHeaders=()=>page.evaluate(()=>Object.fromEntries(['birth','rate','share','mean','tfr'].map(k=>[k,{summary:document.getElementById(k+'Selection').textContent,hidden:document.getElementById(k+'Body').hidden,expanded:document.getElementById(k+'Collapse').getAttribute('aria-expanded')} ])));
+ const initialHeaders=await chartHeaders();
+ for(const k of chartKinds){if(initialHeaders[k].hidden||initialHeaders[k].expanded!=='true'||!initialHeaders[k].summary.includes('Luleå')||!initialHeaders[k].summary.includes('2025'))throw Error('Initial header '+k);await page.click('#'+k+'Collapse')}
+ await page.selectOption('#highlight','0180');
+ await page.selectOption('#sex','1');
+ await page.selectOption('#parentSex','male');
+ await page.waitForFunction(()=>extraData.tfr?.unit==='Barn per man'&&points.length>0&&!!extraData.share?.rows.length);
+ const collapsedHeaders=await chartHeaders();
+ for(const k of chartKinds){if(!collapsedHeaders[k].hidden||collapsedHeaders[k].expanded!=='false'||!collapsedHeaders[k].summary.includes('Stockholm')||!collapsedHeaders[k].summary.includes(k==='birth'||k==='share'?'Pojkar':'Totalt')||!collapsedHeaders[k].summary.includes(k==='mean'||k==='tfr'?'Fäder':'Mödrar'))throw Error('Collapsed header '+k);await page.click('#'+k+'Collapse')}
+ await page.waitForFunction(()=>screen.length>0&&['rate','share','mean','tfr'].every(k=>document.getElementById(k+'Canvas')._points?.length>0));
+ await page.selectOption('#highlight','2580');await page.selectOption('#sex','total');await page.selectOption('#parentSex','female');
+ await page.waitForFunction(()=>extraData.tfr?.unit==='Barn per kvinna'&&points.length>0&&!!extraData.share?.rows.length);
+ report.chartHeaders={initialHeaders,collapsedHeaders,restored:await chartHeaders()};console.log('Chart headers audit',JSON.stringify(report.chartHeaders));
+
  const parentState=()=>page.evaluate(()=>({parent:document.getElementById('parentSex').value,mean:extraData.mean?.rows.find(p=>p.region==='00'&&p.x===document.getElementById('year').value)?.value,tfr:extraData.tfr?.rows.find(p=>p.region==='00'&&p.x===document.getElementById('year').value)?.value,unit:extraData.tfr?.unit,births:points.length,share:extraData.share?.rows.length}));
  const mothers=await parentState();
  if(mothers.parent!=='female'||!Number.isFinite(mothers.mean)||!Number.isFinite(mothers.tfr))throw Error('Missing default mothers');

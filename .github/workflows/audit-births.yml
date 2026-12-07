@@ -18,6 +18,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
+      - run: node scripts/refresh-birth-data.mjs
+        env:
+          AUDIT_ONLY: 'true'
       - run: node scripts/audit-births.mjs
       - uses: actions/upload-artifact@v4
         if: always()
